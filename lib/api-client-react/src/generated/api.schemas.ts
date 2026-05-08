@@ -8,3 +8,58 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface AnalyzeImageBody {
+  /** Base64-encoded image data (without data URI prefix) */
+  imageBase64: string;
+  /** Image MIME type (e.g. image/jpeg) */
+  mimeType: string;
+}
+
+export interface VocabExample {
+  chinese: string;
+  /** Pinyin with tone marks */
+  pinyin: string;
+  vietnamese: string;
+}
+
+export interface SimilarChar {
+  hanzi: string;
+  pinyin: string;
+  vietnamese: string;
+  /** Why this is similar (same radical, similar meaning, etc.) */
+  reason: string;
+}
+
+export interface VocabWord {
+  /** Chinese character(s) */
+  hanzi: string;
+  /** Romanized pronunciation */
+  pinyin: string;
+  /** Vietnamese translation */
+  vietnamese: string;
+  /** HSK level 1-9 */
+  hskLevel: number;
+  /** Part of speech in Vietnamese */
+  partOfSpeech: string;
+  /** Two example sentences */
+  examples: VocabExample[];
+  /** Brief stroke order / radical breakdown description */
+  strokeDescription: string;
+  /** Primary radical of the character */
+  radical: string;
+  /** Characters with similar radicals or similar meaning */
+  similarChars: SimilarChar[];
+}
+
+export interface AnalyzeImageResponse {
+  /** Raw Chinese text extracted from image */
+  rawText: string;
+  /** Full Vietnamese translation */
+  translation: string;
+  words: VocabWord[];
+}
+
+export interface ApiError {
+  error: string;
+}

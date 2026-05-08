@@ -14,3 +14,54 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Analyze Chinese text in image and return vocabulary list
+ */
+export const AnalyzeImageBody = zod.object({
+  imageBase64: zod
+    .string()
+    .describe("Base64-encoded image data (without data URI prefix)"),
+  mimeType: zod.string().describe("Image MIME type (e.g. image\/jpeg)"),
+});
+
+export const AnalyzeImageResponse = zod.object({
+  rawText: zod.string().describe("Raw Chinese text extracted from image"),
+  translation: zod.string().describe("Full Vietnamese translation"),
+  words: zod.array(
+    zod.object({
+      hanzi: zod.string().describe("Chinese character(s)"),
+      pinyin: zod.string().describe("Romanized pronunciation"),
+      vietnamese: zod.string().describe("Vietnamese translation"),
+      hskLevel: zod.number().describe("HSK level 1-9"),
+      partOfSpeech: zod.string().describe("Part of speech in Vietnamese"),
+      examples: zod
+        .array(
+          zod.object({
+            chinese: zod.string(),
+            pinyin: zod.string().describe("Pinyin with tone marks"),
+            vietnamese: zod.string(),
+          }),
+        )
+        .describe("Two example sentences"),
+      strokeDescription: zod
+        .string()
+        .describe("Brief stroke order \/ radical breakdown description"),
+      radical: zod.string().describe("Primary radical of the character"),
+      similarChars: zod
+        .array(
+          zod.object({
+            hanzi: zod.string(),
+            pinyin: zod.string(),
+            vietnamese: zod.string(),
+            reason: zod
+              .string()
+              .describe(
+                "Why this is similar (same radical, similar meaning, etc.)",
+              ),
+          }),
+        )
+        .describe("Characters with similar radicals or similar meaning"),
+    }),
+  ),
+});
