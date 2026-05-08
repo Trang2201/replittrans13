@@ -56,6 +56,16 @@ export default function ScanScreen() {
     transform: [{ scale: galleryScale.value }],
   }));
 
+  const extractBase64 = (asset: ImagePicker.ImagePickerAsset): string => {
+    // expo-image-picker on web may return base64 data embedded in the URI
+    if (asset.base64) return asset.base64;
+    if (asset.uri?.startsWith("data:")) {
+      const parts = asset.uri.split(",");
+      return parts[1] ?? "";
+    }
+    return "";
+  };
+
   const pickFromCamera = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== "granted") {
@@ -63,7 +73,7 @@ export default function ScanScreen() {
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
-      quality: 0.8,
+      quality: 0.7,
       base64: true,
       allowsEditing: true,
     });
@@ -71,7 +81,7 @@ export default function ScanScreen() {
       const asset = result.assets[0];
       setSelectedImage({
         uri: asset.uri,
-        base64: asset.base64 ?? "",
+        base64: extractBase64(asset),
         mimeType: asset.mimeType ?? "image/jpeg",
       });
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -81,7 +91,7 @@ export default function ScanScreen() {
   const pickFromGallery = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: "images",
-      quality: 0.8,
+      quality: 0.7,
       base64: true,
       allowsEditing: true,
     });
@@ -89,7 +99,7 @@ export default function ScanScreen() {
       const asset = result.assets[0];
       setSelectedImage({
         uri: asset.uri,
-        base64: asset.base64 ?? "",
+        base64: extractBase64(asset),
         mimeType: asset.mimeType ?? "image/jpeg",
       });
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
