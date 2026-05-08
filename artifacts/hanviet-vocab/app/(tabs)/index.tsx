@@ -147,8 +147,10 @@ export default function ScanScreen() {
 
     try {
       const result = await analyzeImage.mutateAsync({
-        imageBase64: selectedImage.base64,
-        mimeType: selectedImage.mimeType,
+        data: {
+          imageBase64: selectedImage.base64,
+          mimeType: selectedImage.mimeType,
+        },
       });
 
       if (!result.words || result.words.length === 0) {

@@ -17,7 +17,13 @@ router.post("/ai/analyze-image", async (req, res) => {
   // Strip whitespace/newlines that break OpenAI's base64 decoder
   const imageBase64 = rawBase64.replace(/[\s\r\n]/g, "");
 
+  req.log.info(
+    { rawLen: rawBase64.length, cleanLen: imageBase64.length, mime: mimeType },
+    "analyze-image received"
+  );
+
   if (imageBase64.length < 100) {
+    req.log.warn({ cleanLen: imageBase64.length }, "base64 too short");
     res.status(400).json({ error: "Dữ liệu hình ảnh không hợp lệ hoặc bị trống" });
     return;
   }
