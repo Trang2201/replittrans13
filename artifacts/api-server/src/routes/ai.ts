@@ -11,7 +11,21 @@ router.post("/ai/analyze-image", async (req, res) => {
     return;
   }
 
-  const { imageBase64, mimeType } = parseResult.data;
+  const rawBase64 = parseResult.data.imageBase64;
+  const mimeType = parseResult.data.mimeType;
+
+  // Strip whitespace/newlines that break OpenAI's base64 decoder
+  const imageBase64 = rawBase64.replace(/[\s\r\n]/g, "");
+
+  if (imageBase64.length < 100) {
+    res.status(400).json({ error: "Dữ liệu hình ảnh không hợp lệ hoặc bị trống" });
+    return;
+  }
+
+  // Determine a safe MIME type OpenAI accepts
+  const safeMime = ["image/jpeg", "image/png", "image/gif", "image/webp"].includes(mimeType)
+    ? mimeType
+    : "image/jpeg";
 
   try {
     const systemPrompt = `Bạn là một chuyên gia ngôn ngữ Trung-Việt. Hãy phân tích hình ảnh và trả về JSON với cấu trúc sau. QUAN TRỌNG: Chỉ trả về JSON thuần túy, không có markdown.
@@ -69,7 +83,7 @@ Quy tắc:
             {
               type: "image_url",
               image_url: {
-                url: `data:${mimeType};base64,${imageBase64}`,
+                url: `data:${safeMime};base64,${imageBase64}`,
                 detail: "high",
               },
             },

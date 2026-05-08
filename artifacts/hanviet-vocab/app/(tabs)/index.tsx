@@ -6,7 +6,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Platform,
   Pressable,
@@ -30,6 +29,46 @@ import { useVocabulary } from "@/context/VocabularyContext";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+async function extractBase64FromAsset(
+  asset: ImagePicker.ImagePickerAsset
+): Promise<{ base64: string; mimeType: string }> {
+  const mimeType = asset.mimeType ?? "image/jpeg";
+
+  // Native: expo-image-picker populates base64 directly
+  if (asset.base64 && asset.base64.length > 100) {
+    return { base64: asset.base64.replace(/[\s\r\n]/g, ""), mimeType };
+  }
+
+  // Web: URI may be a data URL
+  if (asset.uri?.startsWith("data:")) {
+    const [header, data] = asset.uri.split(",");
+    const mime = header.match(/:(.*?);/)?.[1] ?? mimeType;
+    return { base64: (data ?? "").replace(/[\s\r\n]/g, ""), mimeType: mime };
+  }
+
+  // Web: URI is a blob URL — fetch and convert via FileReader
+  if (asset.uri?.startsWith("blob:") || asset.uri?.startsWith("http")) {
+    const resp = await fetch(asset.uri);
+    const blob = await resp.blob();
+    const detectedMime = blob.type || mimeType;
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        const [, data] = result.split(",");
+        resolve({
+          base64: (data ?? "").replace(/[\s\r\n]/g, ""),
+          mimeType: detectedMime,
+        });
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  return { base64: "", mimeType };
+}
+
 export default function ScanScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -43,6 +82,7 @@ export default function ScanScreen() {
   } | null>(null);
   const [sourceName, setSourceName] = useState("");
   const [sourceType, setSourceType] = useState<"day" | "novel" | "custom">("day");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const analyzeImage = useAnalyzeImage();
 
@@ -56,20 +96,17 @@ export default function ScanScreen() {
     transform: [{ scale: galleryScale.value }],
   }));
 
-  const extractBase64 = (asset: ImagePicker.ImagePickerAsset): string => {
-    // expo-image-picker on web may return base64 data embedded in the URI
-    if (asset.base64) return asset.base64;
-    if (asset.uri?.startsWith("data:")) {
-      const parts = asset.uri.split(",");
-      return parts[1] ?? "";
-    }
-    return "";
+  const applyAsset = async (asset: ImagePicker.ImagePickerAsset) => {
+    setErrorMsg(null);
+    const { base64, mimeType } = await extractBase64FromAsset(asset);
+    setSelectedImage({ uri: asset.uri, base64, mimeType });
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
   const pickFromCamera = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== "granted") {
-      Alert.alert("Cần quyền truy cập", "Hãy cho phép ứng dụng sử dụng camera.");
+      setErrorMsg("Hãy cho phép ứng dụng sử dụng camera trong Cài đặt.");
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -78,13 +115,7 @@ export default function ScanScreen() {
       allowsEditing: true,
     });
     if (!result.canceled && result.assets[0]) {
-      const asset = result.assets[0];
-      setSelectedImage({
-        uri: asset.uri,
-        base64: extractBase64(asset),
-        mimeType: asset.mimeType ?? "image/jpeg",
-      });
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      await applyAsset(result.assets[0]);
     }
   };
 
@@ -96,19 +127,19 @@ export default function ScanScreen() {
       allowsEditing: true,
     });
     if (!result.canceled && result.assets[0]) {
-      const asset = result.assets[0];
-      setSelectedImage({
-        uri: asset.uri,
-        base64: extractBase64(asset),
-        mimeType: asset.mimeType ?? "image/jpeg",
-      });
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      await applyAsset(result.assets[0]);
     }
   };
 
   const handleAnalyze = async () => {
-    if (!selectedImage || !selectedImage.base64) {
-      Alert.alert("Chưa chọn ảnh", "Hãy chụp hoặc chọn ảnh để phân tích.");
+    setErrorMsg(null);
+
+    if (!selectedImage) {
+      setErrorMsg("Hãy chụp hoặc chọn ảnh trước.");
+      return;
+    }
+    if (!selectedImage.base64 || selectedImage.base64.length < 100) {
+      setErrorMsg("Không đọc được dữ liệu ảnh. Hãy chọn ảnh khác.");
       return;
     }
 
@@ -119,6 +150,11 @@ export default function ScanScreen() {
         imageBase64: selectedImage.base64,
         mimeType: selectedImage.mimeType,
       });
+
+      if (!result.words || result.words.length === 0) {
+        setErrorMsg("Không tìm thấy từ vựng tiếng Trung trong ảnh. Thử ảnh khác.");
+        return;
+      }
 
       const name =
         sourceName.trim() ||
@@ -143,9 +179,17 @@ export default function ScanScreen() {
 
       setSelectedImage(null);
       setSourceName("");
-    } catch (err) {
+      setErrorMsg(null);
+    } catch (err: unknown) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert("Lỗi phân tích", "Không thể phân tích ảnh. Hãy thử lại.");
+      const msg =
+        err instanceof Error ? err.message : "Không thể phân tích ảnh.";
+      const isFormat = msg.toLowerCase().includes("format") || msg.toLowerCase().includes("image");
+      setErrorMsg(
+        isFormat
+          ? "Định dạng ảnh không được hỗ trợ. Hãy thử ảnh JPEG hoặc PNG khác."
+          : "Lỗi phân tích. Kiểm tra kết nối mạng và thử lại."
+      );
     }
   };
 
@@ -162,10 +206,21 @@ export default function ScanScreen() {
         <Text style={[styles.greeting, { color: colors.mutedForeground }]}>
           Học tiếng Trung
         </Text>
-        <Text style={[styles.title, { color: colors.text }]}>
-          Quét & Dịch
-        </Text>
+        <Text style={[styles.title, { color: colors.text }]}>Quét & Dịch</Text>
       </Animated.View>
+
+      {/* Error banner */}
+      {errorMsg && (
+        <Animated.View entering={FadeIn.duration(200)}>
+          <View style={[styles.errorBanner, { backgroundColor: `${colors.destructive}15`, borderColor: colors.destructive }]}>
+            <Ionicons name="alert-circle" size={18} color={colors.destructive} />
+            <Text style={[styles.errorText, { color: colors.destructive }]}>{errorMsg}</Text>
+            <Pressable onPress={() => setErrorMsg(null)}>
+              <Ionicons name="close" size={16} color={colors.destructive} />
+            </Pressable>
+          </View>
+        </Animated.View>
+      )}
 
       {/* Image Selection Area */}
       <Animated.View entering={FadeInDown.duration(400).delay(100)}>
@@ -178,10 +233,16 @@ export default function ScanScreen() {
             />
             <Pressable
               style={[styles.removeImage, { backgroundColor: colors.destructive }]}
-              onPress={() => setSelectedImage(null)}
+              onPress={() => { setSelectedImage(null); setErrorMsg(null); }}
             >
               <Ionicons name="close" size={16} color="#FFF" />
             </Pressable>
+            {selectedImage.base64 && selectedImage.base64.length > 100 && (
+              <View style={[styles.readyBadge, { backgroundColor: colors.success }]}>
+                <Ionicons name="checkmark" size={12} color="#FFF" />
+                <Text style={styles.readyBadgeText}>Sẵn sàng phân tích</Text>
+              </View>
+            )}
           </View>
         ) : (
           <LinearGradient
@@ -349,7 +410,18 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: 20 },
   greeting: { fontSize: 14, fontWeight: "500", marginBottom: 4 },
-  title: { fontSize: 32, fontWeight: "700", marginBottom: 24 },
+  title: { fontSize: 32, fontWeight: "700", marginBottom: 16 },
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  errorText: { flex: 1, fontSize: 14, fontWeight: "500" },
   imageContainer: {
     borderRadius: 20,
     borderWidth: 2,
@@ -369,6 +441,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  readyBadge: {
+    position: "absolute",
+    bottom: 10,
+    left: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+  readyBadgeText: { color: "#FFF", fontSize: 12, fontWeight: "600" },
   placeholder: {
     height: 200,
     borderRadius: 20,
