@@ -122,22 +122,6 @@ export default function WordDetailScreen() {
         </View>
       </Animated.View>
 
-      {/* Stroke Info */}
-      <Animated.View entering={FadeInDown.duration(300).delay(150)}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Nét chữ & Bộ thủ</Text>
-        <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.radicalRow}>
-            <View style={[styles.radicalBox, { backgroundColor: `${hskColor}15`, borderColor: hskColor }]}>
-              <Text style={[styles.radicalChar, { color: hskColor }]}>{word.radical}</Text>
-              <Text style={[styles.radicalLabel, { color: colors.mutedForeground }]}>Bộ thủ</Text>
-            </View>
-            <Text style={[styles.strokeDesc, { color: colors.text }]}>
-              {word.strokeDescription}
-            </Text>
-          </View>
-        </View>
-      </Animated.View>
-
       {/* Examples */}
       <Animated.View entering={FadeInDown.duration(300).delay(200)}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Câu ví dụ</Text>
@@ -240,23 +224,6 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     overflow: "hidden",
   },
-  infoCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    marginBottom: 24,
-  },
-  radicalRow: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
-  radicalBox: {
-    alignItems: "center",
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 2,
-    minWidth: 64,
-  },
-  radicalChar: { fontSize: 32, fontWeight: "700" },
-  radicalLabel: { fontSize: 11, fontWeight: "600", marginTop: 4 },
-  strokeDesc: { flex: 1, fontSize: 14, lineHeight: 22 },
   exampleCard: {
     borderRadius: 14,
     borderWidth: 1,

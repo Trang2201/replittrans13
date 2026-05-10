@@ -35,9 +35,8 @@ const dataCache: Record<string, StrokeData | null> = {};
 async function fetchCharData(char: string): Promise<StrokeData | null> {
   if (char in dataCache) return dataCache[char];
   try {
-    const codePoint = char.codePointAt(0)!.toString(16).padStart(5, "0");
     const res = await fetch(
-      `https://cdn.jsdelivr.net/npm/hanzi-writer-data@latest/${codePoint}.json`
+      `https://cdn.jsdelivr.net/npm/hanzi-writer-data@latest/${encodeURIComponent(char)}.json`
     );
     dataCache[char] = res.ok ? await res.json() : null;
   } catch {
