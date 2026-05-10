@@ -13,7 +13,6 @@ import {
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useColors } from "@/hooks/useColors";
 import { useVocabulary } from "@/context/VocabularyContext";
-import HanziDisplay from "@/components/HanziDisplay";
 import StrokeAnimator from "@/components/StrokeAnimator";
 
 const HSK_COLORS: Record<number, string> = {
@@ -69,24 +68,47 @@ export default function WordDetailScreen() {
       {/* Main Display */}
       <Animated.View entering={FadeInDown.duration(300)} style={styles.mainCard}>
         <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: `${hskColor}33` }]}>
-          <HanziDisplay
-            hanzi={word.hanzi}
-            pinyin={word.pinyin}
-            hskLevel={word.hskLevel}
-            size="lg"
-            animated
-          />
-
-          <View style={styles.heroInfo}>
+          {/* HSK + part-of-speech row */}
+          <View style={styles.heroTopRow}>
+            <View style={[styles.hskBadge, { backgroundColor: hskColor }]}>
+              <Text style={styles.hskText}>HSK {word.hskLevel}</Text>
+            </View>
             <View style={[styles.posBadge, { backgroundColor: `${colors.accent}22` }]}>
               <Text style={[styles.posText, { color: colors.accent }]}>
                 {word.partOfSpeech}
               </Text>
             </View>
-            <Text style={[styles.vietnamese, { color: colors.text }]}>
-              {word.vietnamese}
-            </Text>
           </View>
+
+          {/* Big hanzi — font scales by character count */}
+          <Text
+            style={[
+              styles.heroHanzi,
+              {
+                color: colors.text,
+                fontSize:
+                  word.hanzi.length === 1 ? 96
+                  : word.hanzi.length === 2 ? 76
+                  : word.hanzi.length === 3 ? 60
+                  : word.hanzi.length <= 5 ? 48
+                  : 36,
+              },
+            ]}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          >
+            {word.hanzi}
+          </Text>
+
+          {/* Pinyin */}
+          <Text style={[styles.heroPinyin, { color: colors.mutedForeground }]}>
+            {word.pinyin}
+          </Text>
+
+          {/* Vietnamese meaning */}
+          <Text style={[styles.heroVietnamese, { color: colors.text }]}>
+            {word.vietnamese}
+          </Text>
         </View>
       </Animated.View>
 
@@ -194,17 +216,50 @@ const styles = StyleSheet.create({
   notFound: { fontSize: 18, fontWeight: "600" },
   mainCard: { marginBottom: 16 },
   heroCard: {
-    borderRadius: 20,
+    borderRadius: 24,
     borderWidth: 2,
     padding: 24,
+    alignItems: "center",
+    gap: 10,
+  },
+  heroTopRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 20,
+    gap: 8,
+    alignSelf: "flex-start",
   },
-  heroInfo: { flex: 1, gap: 8 },
-  posBadge: { alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  hskBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  hskText: {
+    color: "#FFF",
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
+  posBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   posText: { fontSize: 12, fontWeight: "700", textTransform: "uppercase" },
-  vietnamese: { fontSize: 22, fontWeight: "700", lineHeight: 30 },
+  heroHanzi: {
+    fontWeight: "800",
+    letterSpacing: 4,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+  heroPinyin: {
+    fontSize: 18,
+    fontWeight: "500",
+    letterSpacing: 1,
+    textAlign: "center",
+  },
+  heroVietnamese: {
+    fontSize: 20,
+    fontWeight: "700",
+    textAlign: "center",
+    lineHeight: 28,
+    paddingTop: 4,
+  },
   statsRow: {
     flexDirection: "row",
     borderRadius: 16,
