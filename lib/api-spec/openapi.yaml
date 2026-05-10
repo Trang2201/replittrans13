@@ -26,6 +26,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /ai/analyze-text:
+    post:
+      operationId: analyzeText
+      tags: [ai]
+      summary: Analyze Chinese text input and return vocabulary list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeTextBody"
+      responses:
+        "200":
+          description: Vocabulary analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeImageResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /ai/analyze-image:
     post:
       operationId: analyzeImage
@@ -65,6 +95,14 @@ components:
           type: string
       required:
         - status
+    AnalyzeTextBody:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Chinese text to analyze
+      required:
+        - text
     AnalyzeImageBody:
       type: object
       properties:

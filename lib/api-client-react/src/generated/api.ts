@@ -19,6 +19,7 @@ import type {
 import type {
   AnalyzeImageBody,
   AnalyzeImageResponse,
+  AnalyzeTextBody,
   ApiError,
   HealthStatus,
 } from "./api.schemas";
@@ -107,6 +108,92 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Analyze Chinese text input and return vocabulary list
+ */
+export const getAnalyzeTextUrl = () => {
+  return `/api/ai/analyze-text`;
+};
+
+export const analyzeText = async (
+  analyzeTextBody: AnalyzeTextBody,
+  options?: RequestInit,
+): Promise<AnalyzeImageResponse> => {
+  return customFetch<AnalyzeImageResponse>(getAnalyzeTextUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeTextBody),
+  });
+};
+
+export const getAnalyzeTextMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeText>>,
+    TError,
+    { data: BodyType<AnalyzeTextBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeText>>,
+  TError,
+  { data: BodyType<AnalyzeTextBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeText"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeText>>,
+    { data: BodyType<AnalyzeTextBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeText(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeTextMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeText>>
+>;
+export type AnalyzeTextMutationBody = BodyType<AnalyzeTextBody>;
+export type AnalyzeTextMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Analyze Chinese text input and return vocabulary list
+ */
+export const useAnalyzeText = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeText>>,
+    TError,
+    { data: BodyType<AnalyzeTextBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeText>>,
+  TError,
+  { data: BodyType<AnalyzeTextBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeTextMutationOptions(options));
+};
 
 /**
  * @summary Analyze Chinese text in image and return vocabulary list

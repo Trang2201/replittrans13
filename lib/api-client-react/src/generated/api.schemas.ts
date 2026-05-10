@@ -9,6 +9,11 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface AnalyzeTextBody {
+  /** Chinese text to analyze */
+  text: string;
+}
+
 export interface AnalyzeImageBody {
   /** Base64-encoded image data (without data URI prefix) */
   imageBase64: string;
