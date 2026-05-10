@@ -14,6 +14,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { useColors } from "@/hooks/useColors";
 import { useVocabulary } from "@/context/VocabularyContext";
 import HanziDisplay from "@/components/HanziDisplay";
+import StrokeAnimator from "@/components/StrokeAnimator";
 
 const HSK_COLORS: Record<number, string> = {
   1: "#22C55E", 2: "#84CC16", 3: "#EAB308", 4: "#F97316",
@@ -113,8 +114,16 @@ export default function WordDetailScreen() {
         </Animated.View>
       )}
 
-      {/* Stroke Info */}
+      {/* Stroke Animation */}
       <Animated.View entering={FadeInDown.duration(300).delay(100)}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Thứ tự nét viết</Text>
+        <View style={[styles.animCard, { backgroundColor: colors.card, borderColor: `${hskColor}44` }]}>
+          <StrokeAnimator hanzi={word.hanzi} />
+        </View>
+      </Animated.View>
+
+      {/* Stroke Info */}
+      <Animated.View entering={FadeInDown.duration(300).delay(150)}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Nét chữ & Bộ thủ</Text>
         <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.radicalRow}>
@@ -130,7 +139,7 @@ export default function WordDetailScreen() {
       </Animated.View>
 
       {/* Examples */}
-      <Animated.View entering={FadeInDown.duration(300).delay(150)}>
+      <Animated.View entering={FadeInDown.duration(300).delay(200)}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Câu ví dụ</Text>
         {word.examples.map((ex, i) => (
           <View
@@ -225,6 +234,12 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 12, fontWeight: "500" },
   statDivider: { width: 1 },
   sectionTitle: { fontSize: 18, fontWeight: "700", marginBottom: 12 },
+  animCard: {
+    borderRadius: 20,
+    borderWidth: 2,
+    marginBottom: 24,
+    overflow: "hidden",
+  },
   infoCard: {
     borderRadius: 16,
     borderWidth: 1,
