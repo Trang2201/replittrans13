@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
-import { AnalyzeImageBody, AnalyzeTextBody } from "@workspace/api-zod";
+import { AnalyzeImageBody, AnalyzeTextBody, ScorePronunciationBody } from "@workspace/api-zod";
 
 const router = Router();
 
@@ -121,6 +121,84 @@ Quy tắc:
   } catch (err) {
     req.log?.error({ err }, "AI analyze-image failed");
     res.status(500).json({ error: "Lỗi phân tích hình ảnh" });
+  }
+});
+
+router.post("/ai/score-pronunciation", async (req, res) => {
+  const parseResult = ScorePronunciationBody.safeParse(req.body);
+  if (!parseResult.success) {
+    res.status(400).json({ error: "Invalid request body" });
+    return;
+  }
+
+  const { audioBase64, mimeType, expectedHanzi, expectedPinyin } = parseResult.data;
+
+  if (!audioBase64 || audioBase64.length < 100) {
+    res.status(400).json({ error: "Dữ liệu âm thanh không hợp lệ" });
+    return;
+  }
+
+  req.log.info({ audioLen: audioBase64.length, expectedHanzi }, "score-pronunciation received");
+
+  try {
+    const buffer = Buffer.from(audioBase64, "base64");
+    const ext = mimeType.includes("webm") ? "webm" : mimeType.includes("wav") ? "wav" : mimeType.includes("ogg") ? "ogg" : "m4a";
+    const audioFile = new File([buffer], `audio.${ext}`, { type: mimeType });
+
+    const transcription = await openai.audio.transcriptions.create({
+      model: "whisper-1",
+      file: audioFile,
+      language: "zh",
+    });
+
+    const transcribedText = transcription.text.trim();
+
+    req.log.info({ transcribedText, expectedHanzi }, "whisper transcription done");
+
+    const scoringPrompt = `Bạn là giáo viên tiếng Trung chấm điểm phát âm. Hãy trả về JSON thuần túy, không markdown.
+
+Từ/câu cần đọc: "${expectedHanzi}" (pinyin: ${expectedPinyin})
+Whisper nghe được: "${transcribedText}"
+
+Phân tích và chấm điểm:
+- Nếu transcribedText giống expectedHanzi hoàn toàn: score 90-100
+- Nếu giống phần lớn (>70% chữ): score 70-89
+- Nếu giống một phần (30-70%): score 40-69
+- Nếu khác hoàn toàn hoặc trống: score 0-39
+
+Trả về JSON:
+{
+  "score": <số nguyên 0-100>,
+  "grade": <"S" nếu ≥90, "A" nếu 80-89, "B" nếu 70-79, "C" nếu 50-69, "D" nếu <50>,
+  "feedback": "<1-2 câu động viên bằng tiếng Việt, cụ thể và thực tế>",
+  "details": "<phân tích ngắn: chữ nào đúng, chữ nào sai hoặc phát âm chưa rõ, bằng tiếng Việt>"
+}`;
+
+    const scoring = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      messages: [{ role: "user", content: scoringPrompt }],
+      max_completion_tokens: 512,
+      response_format: { type: "json_object" },
+    });
+
+    const content = scoring.choices[0]?.message?.content;
+    if (!content) {
+      res.status(500).json({ error: "AI không trả về kết quả" });
+      return;
+    }
+
+    const result = JSON.parse(content);
+
+    res.json({
+      score: Math.min(100, Math.max(0, Number(result.score) || 0)),
+      grade: result.grade ?? "D",
+      transcribedText,
+      feedback: result.feedback ?? "Hãy thử lại!",
+      details: result.details ?? "",
+    });
+  } catch (err) {
+    req.log?.error({ err }, "AI score-pronunciation failed");
+    res.status(500).json({ error: "Lỗi chấm điểm phát âm" });
   }
 });
 

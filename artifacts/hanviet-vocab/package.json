@@ -56,6 +56,8 @@
     "zod-validation-error": "^3.4.0"
   },
   "dependencies": {
-    "@babel/runtime": "^7.29.2"
+    "@babel/runtime": "^7.29.2",
+    "expo-av": "^16.0.8",
+    "expo-file-system": "^55.0.19"
   }
 }

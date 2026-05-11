@@ -26,6 +26,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /ai/score-pronunciation:
+    post:
+      operationId: scorePronunciation
+      tags: [ai]
+      summary: Score Chinese pronunciation from audio recording
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScorePronunciationBody"
+      responses:
+        "200":
+          description: Pronunciation score result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScorePronunciationResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /ai/analyze-text:
     post:
       operationId: analyzeText
@@ -95,6 +125,50 @@ components:
           type: string
       required:
         - status
+    ScorePronunciationBody:
+      type: object
+      properties:
+        audioBase64:
+          type: string
+          description: Base64-encoded audio data
+        mimeType:
+          type: string
+          description: Audio MIME type (e.g. audio/m4a, audio/webm)
+        expectedHanzi:
+          type: string
+          description: The Chinese text the user should have said
+        expectedPinyin:
+          type: string
+          description: Pinyin of the expected text
+      required:
+        - audioBase64
+        - mimeType
+        - expectedHanzi
+        - expectedPinyin
+    ScorePronunciationResponse:
+      type: object
+      properties:
+        score:
+          type: integer
+          description: Pronunciation score 0-100
+        grade:
+          type: string
+          description: Grade letter (S/A/B/C/D)
+        transcribedText:
+          type: string
+          description: What the AI heard the user say
+        feedback:
+          type: string
+          description: Encouraging feedback in Vietnamese
+        details:
+          type: string
+          description: Detailed breakdown in Vietnamese
+      required:
+        - score
+        - grade
+        - transcribedText
+        - feedback
+        - details
     AnalyzeTextBody:
       type: object
       properties:

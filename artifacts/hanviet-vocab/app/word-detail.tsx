@@ -14,6 +14,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { useColors } from "@/hooks/useColors";
 import { useVocabulary } from "@/context/VocabularyContext";
 import StrokeAnimator from "@/components/StrokeAnimator";
+import PronunciationPractice from "@/components/PronunciationPractice";
 
 const HSK_COLORS: Record<number, string> = {
   1: "#22C55E", 2: "#84CC16", 3: "#EAB308", 4: "#F97316",
@@ -142,6 +143,11 @@ export default function WordDetailScreen() {
         <View style={[styles.animCard, { backgroundColor: colors.card, borderColor: `${hskColor}44` }]}>
           <StrokeAnimator hanzi={word.hanzi} />
         </View>
+      </Animated.View>
+
+      {/* Pronunciation Practice */}
+      <Animated.View entering={FadeInDown.duration(300).delay(150)}>
+        <PronunciationPractice hanzi={word.hanzi} pinyin={word.pinyin} />
       </Animated.View>
 
       {/* Examples */}

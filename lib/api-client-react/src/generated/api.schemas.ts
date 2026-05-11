@@ -9,6 +9,30 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface ScorePronunciationBody {
+  /** Base64-encoded audio data */
+  audioBase64: string;
+  /** Audio MIME type (e.g. audio/m4a, audio/webm) */
+  mimeType: string;
+  /** The Chinese text the user should have said */
+  expectedHanzi: string;
+  /** Pinyin of the expected text */
+  expectedPinyin: string;
+}
+
+export interface ScorePronunciationResponse {
+  /** Pronunciation score 0-100 */
+  score: number;
+  /** Grade letter (S/A/B/C/D) */
+  grade: string;
+  /** What the AI heard the user say */
+  transcribedText: string;
+  /** Encouraging feedback in Vietnamese */
+  feedback: string;
+  /** Detailed breakdown in Vietnamese */
+  details: string;
+}
+
 export interface AnalyzeTextBody {
   /** Chinese text to analyze */
   text: string;

@@ -16,6 +16,28 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Score Chinese pronunciation from audio recording
+ */
+export const ScorePronunciationBody = zod.object({
+  audioBase64: zod.string().describe("Base64-encoded audio data"),
+  mimeType: zod
+    .string()
+    .describe("Audio MIME type (e.g. audio\/m4a, audio\/webm)"),
+  expectedHanzi: zod
+    .string()
+    .describe("The Chinese text the user should have said"),
+  expectedPinyin: zod.string().describe("Pinyin of the expected text"),
+});
+
+export const ScorePronunciationResponse = zod.object({
+  score: zod.number().describe("Pronunciation score 0-100"),
+  grade: zod.string().describe("Grade letter (S\/A\/B\/C\/D)"),
+  transcribedText: zod.string().describe("What the AI heard the user say"),
+  feedback: zod.string().describe("Encouraging feedback in Vietnamese"),
+  details: zod.string().describe("Detailed breakdown in Vietnamese"),
+});
+
+/**
  * @summary Analyze Chinese text input and return vocabulary list
  */
 export const AnalyzeTextBody = zod.object({

@@ -22,6 +22,8 @@ import type {
   AnalyzeTextBody,
   ApiError,
   HealthStatus,
+  ScorePronunciationBody,
+  ScorePronunciationResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -108,6 +110,92 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Score Chinese pronunciation from audio recording
+ */
+export const getScorePronunciationUrl = () => {
+  return `/api/ai/score-pronunciation`;
+};
+
+export const scorePronunciation = async (
+  scorePronunciationBody: ScorePronunciationBody,
+  options?: RequestInit,
+): Promise<ScorePronunciationResponse> => {
+  return customFetch<ScorePronunciationResponse>(getScorePronunciationUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(scorePronunciationBody),
+  });
+};
+
+export const getScorePronunciationMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof scorePronunciation>>,
+    TError,
+    { data: BodyType<ScorePronunciationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof scorePronunciation>>,
+  TError,
+  { data: BodyType<ScorePronunciationBody> },
+  TContext
+> => {
+  const mutationKey = ["scorePronunciation"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof scorePronunciation>>,
+    { data: BodyType<ScorePronunciationBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return scorePronunciation(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ScorePronunciationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof scorePronunciation>>
+>;
+export type ScorePronunciationMutationBody = BodyType<ScorePronunciationBody>;
+export type ScorePronunciationMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Score Chinese pronunciation from audio recording
+ */
+export const useScorePronunciation = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof scorePronunciation>>,
+    TError,
+    { data: BodyType<ScorePronunciationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof scorePronunciation>>,
+  TError,
+  { data: BodyType<ScorePronunciationBody> },
+  TContext
+> => {
+  return useMutation(getScorePronunciationMutationOptions(options));
+};
 
 /**
  * @summary Analyze Chinese text input and return vocabulary list
